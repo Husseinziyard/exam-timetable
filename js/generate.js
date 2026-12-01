@@ -4,7 +4,7 @@
 // students until it is published).
 // =====================================================================
 import { supabase } from "./config.js";
-import { generate, workingDays, DEFAULT_WEEKLY_LIMITS } from "./engine.js";
+import { generate, workingDays, weekOf, DEFAULT_WEEKLY_LIMITS } from "./engine.js";
 import { toast, parseTags } from "./crud.js";
 import { repeatsEditor, resolveRepeats, ensureRepeatModules, planModules } from "./repeats.js";
 
@@ -143,11 +143,12 @@ export async function openGenerateDialog(onSaved) {
         <div><label for="g-thr">Second invigilator when a hall has more than</label><input id="g-thr" type="number" min="1" value="${Number(setting.second_invigilator_above ?? 55)}"></div>
         <div><label for="g-gap">Study days between a stream's exams (at least)</label><input id="g-gap" type="number" min="0" max="5" value="1"></div>
       </div>
-      <p class="gen-sub">Most exam sessions per week (out of 10) — the timetable tries to stay under these and warns if it can't</p>
+      <p class="gen-sub">Most exam sessions per week (out of 10). Nobody is given more than this: if the limits are too low to cover every hall, the timetable is not created and you're shown the lowest limits that work.</p>
       <div class="limits">${[["PROF", "Professor"], ["SL1", "SL Gr. I"], ["SL2", "SL Gr. II"], ["LECT", "Lecturer"], ["INSTR", "Others"]].map(([k, l]) =>
         `<label>${l}<input type="number" min="0" max="10" data-limit="${k}" value="${limits[k]}"></label>`).join("")}</div>
       <p class="small muted">${responses.length ? `${new Set(responses.map((r) => r.lecturer_id)).size} staff have told us when they can't come — those sessions are avoided.` : "No availability answers yet (see Availability in the menu)."}</p>
 
+      <div class="limit-error" id="g-limit-err" hidden></div>
       <div class="gen-summary" id="g-summary"></div>
       <p class="msg error form-msg"></p>
       <div class="dialog-actions">
@@ -237,6 +238,20 @@ export async function openGenerateDialog(onSaved) {
     e.preventDefault();
     const msg = $(".form-msg");
     const show = (t) => { msg.textContent = t; msg.classList.add("show"); };
+    const LIMIT_NAMES = { PROF: "Professor", SL1: "SL Gr. I", SL2: "SL Gr. II", LECT: "Lecturer", INSTR: "Others" };
+    const showLimitError = (need) => {
+      const box = $("#g-limit-err");
+      box.innerHTML = `<b><i class="ti ti-alert-octagon"></i> These limits are too low, so the timetable was not created.</b>
+        <p>There aren't enough people to cover every hall without someone doing extra sessions. The lowest limits that work:</p>
+        <div class="le-row">${Object.entries(need).map(([k, v]) => `<span><b>${LIMIT_NAMES[k]}</b> at least ${v} <small>(now ${$(`[data-limit="${k}"]`).value})</small></span>`).join("")}</div>
+        <button type="button" class="btn small" data-use-limits><i class="ti ti-check"></i> Use these limits</button>`;
+      box.hidden = false;
+      box.querySelector("[data-use-limits]").onclick = () => {
+        for (const [k, v] of Object.entries(need)) { const i = $(`[data-limit="${k}"]`); i.value = Math.max(Number(i.value), v); i.classList.add("flash"); }
+        box.hidden = true;
+      };
+      box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
     msg.classList.remove("show");
 
     const s = $("#g-start").value, en = $("#g-end").value;
@@ -281,6 +296,14 @@ export async function openGenerateDialog(onSaved) {
     btn.disabled = true; btn.textContent = "Generating…";
     try {
       const result = generate(input);
+      // weekly limits are a hard rule: if anyone would go over, stop here and say which limits are needed
+      const tooLow = limitShortfall(result, staff, newLimits);
+      if (tooLow) {
+        showLimitError(tooLow);
+        btn.disabled = false; btn.textContent = "Generate";
+        return;
+      }
+      $("#g-limit-err").hidden = true;
       const periodId = await saveTimetable({
         name: $("#g-name").value.trim() || "Exam timetable", start: s, end: en,
         options: { ...opts, days: undefined, intakes: checked("g-intakes"), semesters: semesterOf(), departments: checked("g-depts"),
@@ -357,6 +380,26 @@ export function preferenceMap(rows) {
 }
 
 // Save: period -> exams -> hall sessions -> which papers in which hall -> duties
+// Who would go over their weekly limit in this result? Returns { PROF: 3, … } (the lowest limits that
+// would cover it) for the grade groups that are short, or null when everyone is within their limit.
+export function limitShortfall(result, staff, limits) {
+  const group = (g) => (g === "MIL" || g === "HA" ? "INSTR" : g);
+  const gradeOf = Object.fromEntries(staff.map((s) => [s.id, group(s.grade)]));
+  const count = new Map(), most = {};
+  for (const h of result.halls) for (const d of h.duties) {
+    const k = `${weekOf(h.date)}|${d.staffId}`;
+    count.set(k, (count.get(k) || 0) + 1);
+  }
+  let short = false;
+  for (const [k, n] of count) {
+    const g = gradeOf[k.split("|")[1]]; if (!g) continue;
+    most[g] = Math.max(most[g] || 0, n);
+    if (limits[g] != null && n > limits[g]) short = true;
+  }
+  if (!short) return null;
+  return Object.fromEntries(Object.entries(most).filter(([g, n]) => limits[g] != null && n > limits[g]));
+}
+
 export async function saveTimetable(period, result, existingId = null, batchesOf = {}) {
   let periodId = existingId;
   if (!periodId) {

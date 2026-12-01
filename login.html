@@ -6,13 +6,14 @@
   <title>Log in — Exam Timetable</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/favicon.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.html">
-      <div class="brand-mark">ET</div>
-      <div class="brand-text"><strong>Exam Timetable</strong><span>Faculty portal</span></div>
+      <img class="brand-logo" src="img/kdu-logo.png" alt="KDU" onerror="this.outerHTML='<div class=\'brand-mark\'>ET</div>'">
+      <div class="brand-text"><strong>Exam Timetable</strong><span>KDU · FMSH</span></div>
     </a>
   </header>
 
@@ -38,7 +39,7 @@
       </form>
 
       <div class="msg" id="msg"></div>
-      <a class="back" href="index.html">← Back to start</a>
+      <a class="back" href="login.html">← Main login</a>
     </div>
   </main>
 
@@ -47,15 +48,17 @@
     import { getRole, HOME, ALLOWED } from "./js/auth.js";
 
     // Which door did the user come through? (admin / lecturer)
-    const door = new URLSearchParams(location.search).get("role");
-    if (!ALLOWED[door]) { location.replace("index.html"); await new Promise(() => {}); }   // old or unknown link
-
-    const NAMES = { admin: "Admin", lecturer: "Lecturer" };
+    // One login page for everyone: after signing in, admins go to the admin pages and lecturers to theirs.
+    // (?role=admin still opens the admin form with "Create account", for the exam office.)
+    let door = new URLSearchParams(location.search).get("role");
+    if (!ALLOWED[door]) door = "any";
+    const NAMES = { admin: "Admin", lecturer: "Lecturer", any: "" };
     document.getElementById("box").classList.add(door);
-    document.getElementById("title").textContent = `${NAMES[door]} login`;
-    document.title = `${NAMES[door]} login — Exam Timetable`;
+    document.getElementById("title").textContent = door === "any" ? "Log in" : `${NAMES[door]} login`;
+    document.title = `${door === "any" ? "Log in" : NAMES[door] + " login"} — Exam Timetable`;
+    if (door !== "admin") document.querySelector(".back")?.remove();
     // Lecturers can't sign themselves up: the exam office creates their logins
-    if (door === "lecturer") {
+    if (door !== "admin") {
       document.querySelector(".tabs").remove();
       document.getElementById("hint").innerHTML = "Use the email and password from the exam office.<br>First time? Use the temporary password from your email. Forgot it? Ask the exam office to reset it.";
     }
@@ -86,19 +89,20 @@
     const ended = new URLSearchParams(location.search).get("ended");
     if (ended) show("You were logged out because the exam office reset your password or changed your login. Log in with the new details you were given.", "info");
     if (new URLSearchParams(location.search).get("denied")) {
-      show(`This account doesn't have ${NAMES[door].toLowerCase()} access. Try a different door, or ask the admin to add your email.`);
+      show(door === "any" ? "This account doesn't have access yet. Ask the exam office to add your email." : `This account doesn't have ${NAMES[door].toLowerCase()} access. Ask the exam office to add your email.`);
     }
 
     // After a successful sign-in: check the role and send them to the right page
     async function goHome() {
       const role = await getRole();
-      if (ALLOWED[door].includes(role)) {
+      if (door === "any" && HOME[role]) { location.replace(HOME[role]); return; }
+      if (door !== "any" && ALLOWED[door].includes(role)) {
         location.replace(HOME[door]);
       } else {
         await supabase.auth.signOut();
         show(role === "none"
           ? "Your email isn't on the faculty list yet. Ask the admin to add it."
-          : `This account is a ${role} account. Please use the ${NAMES[role]} door.`);
+          : `This account is a ${role} account. Please log in from the main page.`);
       }
     }
 

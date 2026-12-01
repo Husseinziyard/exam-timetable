@@ -280,7 +280,7 @@ export function facultyRows(T, halls) {
   const sorted = [...halls].sort((a, b) => a.date.localeCompare(b.date) || a.session.localeCompare(b.session) ||
     firstIntake(b) - firstIntake(a) || firstStream(a).localeCompare(firstStream(b)) || a.room.name.localeCompare(b.room.name, undefined, { numeric: true }));
   for (const h of sorted) {
-    const staff = (r) => h.duties.filter((d) => d.role === r).map((d, i, all) => (all.length > 1 ? `${i + 1}. ` : "") + d.name).join("\n");
+    const staff = (r) => h.duties.filter((d) => d.role === r).map((d) => d.name).join("\n\n");   // no numbering; a blank line between names
     const has = () => h.duties.filter((d) => d.role === "ATTENDANT").map((d) => shortName(d.name)).join("\n");
     const streamKey = (e) => (e?.streams[0]?.stream || e?.repStream || e?.repeatOf?.streams[0]?.stream || "") + (e?.isRepeatPaper ? "~" : "");
     const papers = [...h.papers].sort((a, b) => streamKey(a.exam).localeCompare(streamKey(b.exam)));
@@ -334,7 +334,7 @@ function drawFacultySheet(doc, T, period, { halls = T.halls, note = "", highligh
   const weeks = [...new Set(all.map((r) => mondayOf(r.date)))].sort();
   const firstWeek = period?.start_date ? mondayOf(period.start_date) : weeks[0];
   const weekNo = (mon) => Math.round((new Date(mon) - new Date(firstWeek)) / 604800000) + 1;
-  const head = [["DATE", "TIME", "INT.", "SEM.", "DEGREE PRO.", "SUBJECT/S", { content: "STU. ST.", colSpan: 3 }, "EX HALL", "SUPERVISOR", "INVIGILATOR", "HA"]];
+  const head = [["DATE", "TIME", "INT.", "SEM", "DEGREE\nPRO.", "SUBJECT/S", { content: "STU. ST.", colSpan: 3 }, "EX HALL", "SUPERVISOR", "INVIGILATOR", "HA"]];
   const footer = () => {
     doc.setFontSize(7); doc.setTextColor(120); doc.setFont("times", "normal");
     const n = doc.internal.getNumberOfPages();
@@ -392,11 +392,12 @@ function drawFacultySheet(doc, T, period, { halls = T.halls, note = "", highligh
     doc.autoTable({
       head, body: body.length ? body : [[{ content: "No exams this week.", colSpan: 13 }]], startY: y + 4, theme: "grid",
       margin: { left: M, right: M, bottom: 28 }, rowPageBreak: "avoid", showHead: "everyPage",
-      styles: { font: "times", fontSize: 7.2, cellPadding: 2.5, textColor: 0, lineColor: [60, 60, 60], lineWidth: 0.5, valign: "top", overflow: "linebreak" },
+      styles: { font: "times", fontSize: 7.2, cellPadding: 2.5, textColor: 0, lineColor: [60, 60, 60], lineWidth: 0.5, valign: "middle", overflow: "linebreak" },
       headStyles: { fillColor: [255, 255, 255], textColor: 0, fontStyle: "bold", halign: "center", valign: "middle" },
-      columnStyles: { 0: { cellWidth: 46 }, 1: { cellWidth: 38 }, 2: { cellWidth: 20 }, 3: { cellWidth: 20 }, 4: { cellWidth: 38 },
-        5: { cellWidth: 112 }, 6: { cellWidth: 34 }, 7: { cellWidth: 20, halign: "center" }, 8: { cellWidth: 22 }, 9: { cellWidth: 28 },
-        10: { cellWidth: 66 }, 11: { cellWidth: 66 }, 12: { cellWidth: 27 } },
+      // widths chosen so "[WEDNESDAY]", "SEM" and "EX HALL" each stay on one line; every number is centred
+      columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 38, halign: "center" }, 2: { cellWidth: 20, halign: "center" }, 3: { cellWidth: 22, halign: "center" },
+        4: { cellWidth: 38 }, 5: { cellWidth: 92 }, 6: { cellWidth: 30, halign: "center" }, 7: { cellWidth: 20, halign: "center" },
+        8: { cellWidth: 22, halign: "center" }, 9: { cellWidth: 40, halign: "center" }, 10: { cellWidth: 64 }, 11: { cellWidth: 64 }, 12: { cellWidth: 27, halign: "center" } },
       didDrawPage: footer,
     });
   });

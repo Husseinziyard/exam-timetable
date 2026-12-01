@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="icon" href="img/favicon.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
   <link rel="stylesheet" href="css/viewer.css">
@@ -14,7 +15,7 @@
 <body class="lecturer">
   <header class="topbar">
     <a class="brand" href="lecturer.html">
-      <div class="brand-mark">ET</div>
+      <img class="brand-logo" src="img/kdu-logo.png" alt="KDU" onerror="this.outerHTML='<div class=\'brand-mark\'>ET</div>'">
       <div class="brand-text"><strong>Exam Timetable</strong><span>Lecturer</span></div>
     </a>
     <div class="topbar-right"><span id="who"></span><button class="btn ghost" id="logout">Log out</button></div>
@@ -41,7 +42,7 @@
     import { supabase } from "./js/config.js";
     import { requireRole, setupHeader } from "./js/auth.js";
     import { esc, fmtDate, todayIso, ROLE_NAMES, loadPeriod, publishedPeriods, details, hallDetailsHtml,
-             periodPicker, pdfFacultySheet, pdfBatches, pdfStaff, timetableBatches } from "./js/viewer.js";
+             periodPicker, pdfFacultySheet, pdfBatches, pdfStaff, timetableBatches, facultyRows, shortName } from "./js/viewer.js";
     import { renderMyAvailability } from "./js/availability.js";
 
     const me = await requireRole("lecturer");
@@ -173,14 +174,42 @@
           </div>
           <p class="muted small">${hs.length} of ${T.halls.length} hall sessions${b ? ` · showing the halls where Intake ${b.intake} ${esc(b.stream)} sits` : ""}${isMe() ? " · your duties" : ""}</p>
           <div class="table-wrap"><table class="data sched">
-            <thead><tr><th>Date</th><th>Time</th><th>Exam hall</th><th>Papers</th><th>Students</th><th>Supervisor</th><th>Invigilators</th><th>Hall attendant</th></tr></thead>
-            <tbody>${hs.map((h) => `<tr data-hall="${h.id}" tabindex="0" class="${h.duties.some((d) => d.staffId === mine?.id) ? "mine" : ""}" title="Click for details">
-              <td class="c-date">${fmtDate(h.date, { weekday: "short", day: "2-digit", month: "short" })}</td><td class="c-time">${timeOf(h)}</td><td class="c-hall" data-label="Hall"><b>${esc(h.room.name)}</b></td>
-              <td class="c-papers" data-label="Papers">${h.papers.map((p) => `<div><b>${esc(p.exam?.module.code)}</b> <span class="muted small">${esc(p.exam?.streams.map((x) => x.stream).join(", "))}</span></div>`).join("")}</td>
-              <td class="c-stu" data-label="Students">${h.students}</td>
-              <td data-label="Supervisor">${cell(h, "SUPERVISOR")}</td><td data-label="Invigilators">${cell(h, "INVIGILATOR")}</td><td data-label="Hall attendant">${cell(h, "ATTENDANT")}</td></tr>`).join("")
-              || `<tr><td colspan="8" class="muted center">Nothing matches these filters.</td></tr>`}</tbody></table></div>`;
+            <thead><tr><th>Date</th><th>Time</th><th class="n">Int.</th><th class="n">Sem</th><th>Degree pro.</th><th>Subject/s</th><th>Module</th>
+              <th class="n">Stu. st.</th><th class="n">Exam hall</th><th>Supervisor</th><th>Invigilators</th><th class="n">HA</th></tr></thead>
+            ${schedGroups(hs) || `<tbody><tr><td colspan="12" class="muted center">Nothing matches these filters.</td></tr></tbody>`}</table></div>`;
       }
+
+      // The schedule table in the same layout as the PDF: one block per hall, one row per paper
+      function schedGroups(hs) {
+        const rows = facultyRows(T, hs);
+        const names = (h, r) => h.duties.filter((d) => d.role === r).map((d) =>
+          `<div class="nm">${d.staffId === mine?.id ? `<mark>${esc(d.name)}</mark>` : esc(d.name)}</div>`).join("") || "—";
+        const wrap = (x) => `<div>${x}</div>`;
+        const ha = (h) => h.duties.filter((d) => d.role === "ATTENDANT").map((d) =>
+          `<span title="${esc(d.name)}">${d.staffId === mine?.id ? `<mark>${esc(shortHA(d.name))}</mark>` : esc(shortHA(d.name))}</span>`).join("<br>") || "—";
+        const sess = (h) => h.session === "AM" ? "Morning" : "Afternoon";
+        return hs.map((h) => {
+          const ps = rows.filter((r) => r.hallId === h.id);
+          if (!ps.length) return "";
+          const n = ps.length, me = h.duties.some((d) => d.staffId === mine?.id);
+          return `<tbody class="grp ${me ? "mine" : ""}" data-hall="${h.id}" tabindex="0" title="Click for details">${ps.map((r, i) => {
+            const [name, code, dur] = r.subject.split("\n");
+            const paper = `<td class="n p">${esc(r.intake)}</td><td class="n p">${esc(r.sem)}</td><td class="p">${esc(r.streams).replace(/\n/g, "<br>")}</td>
+              <td class="p ${r.italic ? "it" : ""}">${esc(name)}<div class="muted small">${esc((dur || "").replace(/[\[\]]/g, ""))}</div></td>
+              <td class="p"><b>${esc((code || "").replace(/[\[\]]/g, ""))}</b></td><td class="n p">${esc(r.stu)}</td>
+              <td class="m-only"><b>${esc(name)}</b> <span class="muted">· ${esc((code || "").replace(/[\[\]]/g, ""))}</span><br>
+                <span class="small muted">Intake ${esc(r.intake)} · Sem ${esc(r.sem)} · ${esc(r.streams.replace(/\n/g, ", "))} · ${esc(r.stu)}</span></td>`;
+            if (i) return `<tr>${paper}</tr>`;
+            return `<tr><td class="c-date" rowspan="${n}">${fmtDate(h.date, { day: "2-digit", month: "short" })}<div class="muted small">${fmtDate(h.date, { weekday: "long" })}</div></td>
+              <td class="c-time" rowspan="${n}">${timeOf(h)}<div class="muted small">${sess(h)}</div></td>${paper}
+              <td class="n c-hall" rowspan="${n}" data-label="Exam hall"><div><b>${esc(h.room.name)}</b><div class="muted small">${h.students} students</div></div></td>
+              <td class="c-staff" rowspan="${n}" data-label="Supervisor">${wrap(names(h, "SUPERVISOR"))}</td>
+              <td class="c-staff" rowspan="${n}" data-label="Invigilators">${wrap(names(h, "INVIGILATOR"))}</td>
+              <td class="n c-ha" rowspan="${n}" data-label="Hall attendant">${wrap(ha(h))}</td></tr>`;
+          }).join("")}</tbody>`;
+        }).join("");
+      }
+      const shortHA = (n) => shortName(n);
 
       async function openPeriod(id) {
         panel.innerHTML = `<p class="loading">Loading…</p>`;
