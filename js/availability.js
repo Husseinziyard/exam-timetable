@@ -128,7 +128,7 @@ export function availabilityForm({ container, round, days, existing = [], prefer
       if (el) { el.textContent = `· ${off} of ${r.maxOff} off allowed`; el.classList.toggle("warn-text", off >= r.maxOff); }
     });
     container.querySelector(".av-limit").innerHTML = (minAvail != null
-      ? `Your grade must stay available for at least <b>${minAvail}</b> session${minAvail === 1 ? "" : "s"} in each exam week. `
+      ? `Based on your position, you must stay available for at least <b>${minAvail}</b> session${minAvail === 1 ? "" : "s"} in each exam week. `
       : "") + (n ? `${n} session${n > 1 ? "s" : ""} marked “can't come”.` : "You're available for every session.");
   };
   // once answered, the button stays dull until something actually changes
@@ -160,7 +160,7 @@ export function availabilityForm({ container, round, days, existing = [], prefer
     alert(`${fmt(d, { weekday: "long", day: "numeric", month: "long" })} — ${ses === "AM" ? "morning" : "afternoon"}\n\n` +
       (mineG.length ? `Off from your group (${GROUP_NAME[group] || "staff"}):\n• ${mineG.map((o) => o.name).join("\n• ")}\n\n` : "") +
       (others.length ? `Others off:\n• ${others.map((o) => o.name).join("\n• ")}\n\n` : "") +
-      (room(d, ses) <= 0 && !isOff(start[d], ses) ? "This session is full. If you really can't come, ask one of the colleagues above to change their answer (before the deadline), or contact the exam office." : ""));
+      (room(d, ses) <= 0 && !isOff(start[d], ses) ? "This session is full. If you really can't come, ask one of the colleagues above to change their answer (before the deadline), or contact the Assistant Registrar's office." : ""));
   });
   form.querySelector("[data-reset]")?.addEventListener("click", () => { form.querySelectorAll("input[data-d]:not(:disabled)").forEach((i) => (i.checked = true)); refresh(); syncButton(); });
   form.addEventListener("submit", async (e) => {
@@ -231,7 +231,7 @@ export async function renderMyAvailability(panel, me) {
   const r = open[0] || rounds.find((x) => x.end_date >= today);
   if (!r) {
     panel.innerHTML = `<div class="empty table-wrap"><p><strong>No availability request right now.</strong></p>
-      <p class="muted">Before each exam period the exam office asks when you can't come for exam duties. You'll get an email, and the form will appear here.</p></div>`;
+      <p class="muted">Before each exam period the Assistant Registrar's office asks when you can't come for exam duties. You'll get an email, and the form will appear here.</p></div>`;
     return;
   }
   const [mine, resp, days, boardRes] = await Promise.all([
@@ -251,7 +251,7 @@ export async function renderMyAvailability(panel, me) {
         <p class="muted">Exam days ${fmt(r.start_date, { day: "numeric", month: "long" })} – ${fmt(r.end_date, { day: "numeric", month: "long", year: "numeric" })}</p>
         ${r.deadline ? `<p class="deadline ${editable ? (left <= 2 ? "soon" : "") : "past"}"><i class="ti ti-clock"></i>
           ${editable ? `Answer by <b>${fmt(r.deadline, { weekday: "long", day: "numeric", month: "long" })}</b> · ${left === 0 ? "today is the last day" : `${left} day${left === 1 ? "" : "s"} left`}. You can change your answer until then.`
-            : !r.is_open && today <= r.deadline ? "Closed by the exam office."
+            : !r.is_open && today <= r.deadline ? "Closed by the Assistant Registrar's office."
             : `Closed on ${fmt(r.deadline, { weekday: "long", day: "numeric", month: "long" })}.`}</p>` : ""}
       </div>
       <span class="badge ${answered ? "active" : "hold"}">${answered ? `Sent ${new Date(answered.submitted_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Not answered yet"}</span>

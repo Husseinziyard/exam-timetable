@@ -106,7 +106,7 @@ export async function renderLogins(root) {
     };
     dlg.querySelector("[data-mail]").onclick = async (e) => {
       const b = e.currentTarget;
-      if (!confirm(`Email ${items.length} staff their own login details (one email each, from the exam office Gmail)?`)) return;
+      if (!confirm(`Email ${items.length} staff their own login details (one email each, from the Assistant Registrar's office Gmail)?`)) return;
       b.disabled = true; b.innerHTML = '<i class="ti ti-loader-2 spin"></i> Sending…';
       try {
         const r = await call("send-mail", { kind: "credentials", items, site: new URL(".", location.href).href });

@@ -49,7 +49,7 @@
 
     // Which door did the user come through? (admin / lecturer)
     // One login page for everyone: after signing in, admins go to the admin pages and lecturers to theirs.
-    // (?role=admin still opens the admin form with "Create account", for the exam office.)
+    // (?role=admin still opens the admin form with "Create account", for the Assistant Registrar's office.)
     let door = new URLSearchParams(location.search).get("role");
     if (!ALLOWED[door]) door = "any";
     const NAMES = { admin: "Admin", lecturer: "Lecturer", any: "" };
@@ -57,10 +57,10 @@
     document.getElementById("title").textContent = door === "any" ? "Log in" : `${NAMES[door]} login`;
     document.title = `${door === "any" ? "Log in" : NAMES[door] + " login"} — Exam Timetable`;
     if (door !== "admin") document.querySelector(".back")?.remove();
-    // Lecturers can't sign themselves up: the exam office creates their logins
+    // Lecturers can't sign themselves up: the Assistant Registrar's office creates their logins
     if (door !== "admin") {
       document.querySelector(".tabs").remove();
-      document.getElementById("hint").innerHTML = "Use the email and password from the exam office.<br>First time? Use the temporary password from your email. Forgot it? Ask the exam office to reset it.";
+      document.getElementById("hint").innerHTML = "Use the email and password from the Assistant Registrar's office.<br>First time? Use the temporary password from your email. Forgot it? Ask the Assistant Registrar's office to reset it.";
     }
 
     const form = document.getElementById("form");
@@ -87,9 +87,9 @@
     if (tabUp) tabUp.onclick = () => setMode("up");
 
     const ended = new URLSearchParams(location.search).get("ended");
-    if (ended) show("You were logged out because the exam office reset your password or changed your login. Log in with the new details you were given.", "info");
+    if (ended) show("You were logged out because the Assistant Registrar's office reset your password or changed your login. Log in with the new details you were given.", "info");
     if (new URLSearchParams(location.search).get("denied")) {
-      show(door === "any" ? "This account doesn't have access yet. Ask the exam office to add your email." : `This account doesn't have ${NAMES[door].toLowerCase()} access. Ask the exam office to add your email.`);
+      show(door === "any" ? "This account doesn't have access yet. Ask the Assistant Registrar's office to add your email." : `This account doesn't have ${NAMES[door].toLowerCase()} access. Ask the Assistant Registrar's office to add your email.`);
     }
 
     // After a successful sign-in: check the role and send them to the right page

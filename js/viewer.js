@@ -524,7 +524,7 @@ export function pdfStaff(T, period, staffId, name) {
     highlight: staffId, filename: `exam-duties-${name.replace(/\W+/g, "-").toLowerCase()}.pdf` });
 }
 
-// Duty list for every staff member (one page each) — handy for the exam office
+// Duty list for every staff member (one page each) — handy for the Assistant Registrar's office
 export async function pdfAllStaff(T, period) {
   const ids = [...new Set(T.halls.flatMap((h) => h.duties.map((d) => d.staffId)))]
     .sort((a, b) => T.name(a).localeCompare(T.name(b)));

@@ -135,7 +135,7 @@
 
       function scheduleView() {
         if (!periods.length) return `<div class="empty table-wrap"><p><strong>No timetable has been published yet.</strong></p>
-          <p class="muted">The exam schedule and your duties will appear here as soon as the exam office publishes it.</p></div>`;
+          <p class="muted">The exam schedule and your duties will appear here as soon as the Assistant Registrar's office publishes it.</p></div>`;
         const staffList = [...new Map(T.halls.flatMap((h) => h.duties.map((d) => [d.staffId, d.name]))).entries()].sort((a, b) => a[1].localeCompare(b[1]));
         const rooms = [...new Map(T.halls.map((h) => [h.room.id, h.room.name])).entries()].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
         const dates = [...new Set(T.halls.map((h) => h.date))].sort();
