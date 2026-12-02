@@ -107,7 +107,7 @@ let observing = false;
 function syncDrawerPosition() {
   const set = () => {
     const top = document.querySelector(".topbar")?.offsetHeight || 72;
-    const side = document.querySelector(".sidebar")?.offsetWidth || 0;
+    const side = Math.max(0, Math.round(document.getElementById("content")?.getBoundingClientRect().left || 0));   // the icon strip, not the hover-opened panel
     document.documentElement.style.setProperty("--top", `${top}px`);
     document.documentElement.style.setProperty("--side-w", `${side}px`);
   };

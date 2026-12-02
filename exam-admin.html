@@ -63,7 +63,7 @@
         <div class="nav-label">Access</div>
         <a href="#logins" data-key="logins" title="Staff logins"><i class="ti ti-key" aria-hidden="true"></i><span>Staff logins</span></a>`);
 
-      // ----- sidebar: closed by default; the menu button (top left) opens and closes it -----
+      // ----- sidebar: computers open it by hovering (CSS); phones use the menu button (top left) -----
       const toggle = document.getElementById("menu");
       const isPhone = () => matchMedia("(max-width: 800px)").matches;
       const isOpen = () => (isPhone() ? app.classList.contains("open") : !app.classList.contains("collapsed"));

@@ -676,3 +676,23 @@ code.pw { font-family: ui-monospace, Menlo, monospace; font-size: 14px; backgrou
 .limit-error small { color: #8a5a55; }
 input.flash { animation: flashin 1.2s; }
 @keyframes flashin { 0% { background: #fff3b0; } 100% { background: #fff; } }
+
+/* ----- computers: the sidebar is a slim icon strip that opens while the cursor is over it (like Supabase) ----- */
+@media (min-width: 801px) {
+  #menu { display: none; }
+  .app, .app.collapsed { grid-template-columns: 72px 1fr; }
+  body.workspace .sidebar, .sidebar {
+    position: relative; z-index: 60; width: 72px; overflow-x: hidden;
+    transition: width .18s ease 0s, box-shadow .18s ease 0s;
+  }
+  .app .sidebar:hover, .app .sidebar:has(:focus-visible) {
+    width: 240px; box-shadow: 10px 0 30px rgba(0, 0, 40, .14);
+    transition-delay: .08s;                       /* a quick pass across it doesn't open it */
+  }
+  /* section titles keep their space, so the icons never jump when it opens */
+  .app.collapsed .nav-label { display: block; opacity: 0; transition: opacity .15s; }
+  .app.collapsed .nav-label + a { margin-top: 0; }
+  .app.collapsed .sidebar:is(:hover, :has(:focus-visible)) .nav-label { opacity: 1; }
+  .app.collapsed .sidebar:is(:hover, :has(:focus-visible)) span { display: initial; }
+  .app.collapsed .sidebar:is(:hover, :has(:focus-visible)) a { justify-content: flex-start; padding: 10px 14px; }
+}
